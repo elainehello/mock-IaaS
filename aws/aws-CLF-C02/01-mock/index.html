@@ -415,6 +415,7 @@
             align-items: center;
             gap: 14px;
             margin-bottom: 14px;
+            flex-wrap: wrap;
         }
         .chip {
             padding: 4px 14px;
@@ -434,6 +435,29 @@
             font-weight: 600;
         }
         #timer:empty { display: none; }
+        /* Live score (practice mode) */
+        #liveScore {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 4px 6px 4px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            font-size: 13px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+        #liveScore .s-ok { color: var(--ok-text); }
+        #liveScore .s-bad { color: var(--bad-text); }
+        #liveScore .s-pct {
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: var(--navy-soft);
+            color: var(--navy);
+        }
+        #liveScore .s-pct.good { background: var(--ok-soft); color: var(--ok-text); }
+        #liveScore .s-pct.poor { background: var(--bad-soft); color: var(--bad-text); }
         #timer.low { background: var(--bad); }
         .bar {
             height: 8px;
@@ -798,6 +822,11 @@
                     <div class="quiz-top">
                         <strong id="counter"></strong>
                         <span class="chip" id="domainChip"></span>
+                        <span id="liveScore" class="hidden" title="Questions checked so far">
+                            <span class="s-ok" id="scoreOk">✓ 0</span>
+                            <span class="s-bad" id="scoreBad">✗ 0</span>
+                            <span class="s-pct" id="scorePct">–</span>
+                        </span>
                         <span id="timer"></span>
                     </div>
                     <div class="bar"><div id="progress"></div></div>
@@ -1064,7 +1093,24 @@
         }
 
         // ---------- Question screen ----------
+        // Live score: only questions already checked in practice mode count.
+        function renderScore() {
+            const show = settings.mode === 'practice';
+            $('liveScore').classList.toggle('hidden', !show);
+            if (!show) return;
+            const done = quiz.filter(i => i.checked);
+            const ok = done.filter(isCorrect).length;
+            const bad = done.length - ok;
+            const pct = done.length ? Math.round((ok / done.length) * 100) : null;
+            $('scoreOk').textContent = `✓ ${ok}`;
+            $('scoreBad').textContent = `✗ ${bad}`;
+            $('scorePct').textContent = pct === null ? '–' : `${pct} %`;
+            $('scorePct').className = 's-pct' + (pct === null ? '' : pct >= 70 ? ' good' : ' poor');
+            $('liveScore').title = `${ok} right and ${bad} wrong out of ${done.length} checked. 70 % or more is shown in green.`;
+        }
+
         function renderQuestion() {
+            renderScore();
             const item = quiz[current];
             const needed = item.q.answer.length;
             const locked = settings.mode === 'practice' && item.checked;
