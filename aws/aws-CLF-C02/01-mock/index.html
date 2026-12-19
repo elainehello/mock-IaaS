@@ -864,6 +864,7 @@
                     <div class="quiz-actions">
                         <button class="ghost" id="prevBtn">← Previous</button>
                         <button class="ghost" id="flagBtn">⚑ Flag</button>
+                        <button class="ghost" id="flagJumpBtn">Go to flagged</button>
                         <button class="ghost" id="hintBtn">💡 Hint</button>
                         <button class="ghost hidden" id="anatBtn">🖼 GUI anatomy</button>
                         <span class="push"></span>
@@ -1097,8 +1098,8 @@
                 tick();
                 timerId = setInterval(tick, 1000);
             }
-            $('paletteCard').classList.toggle('hidden', settings.mode !== 'exam');
-            $('quizLayout').classList.toggle('single', settings.mode !== 'exam');
+            $('paletteCard').classList.add('hidden');   // question panel removed: one centered column in every mode
+            $('quizLayout').classList.add('single');
             show('quizScreen');
             renderQuestion();
         }
@@ -1256,6 +1257,9 @@
             const last = current === quiz.length - 1;
             $('prevBtn').disabled = current === 0;
             $('flagBtn').classList.toggle('on', item.flagged);
+            const flaggedCount = quiz.filter(q => q.flagged).length;
+            $('flagJumpBtn').classList.toggle('hidden', flaggedCount === 0 || (flaggedCount === 1 && item.flagged));
+            $('flagJumpBtn').textContent = `⚑ Go to flagged (${flaggedCount})`;
             $('checkBtn').classList.toggle('hidden', settings.mode !== 'practice' || item.checked);
             $('checkBtn').disabled = item.picked.length !== needed;
             $('checkBtn').textContent = item.picked.length < needed && needed > 1 ? `Pick ${needed - item.picked.length} more` : 'Check answer';
@@ -1306,7 +1310,7 @@
         }
 
         function renderPalette() {
-            if (settings.mode !== 'exam') return;
+            return;   // panel removed; flags and unanswered questions are listed on the review screen
             const box = $('palette');
             box.innerHTML = '';
             quiz.forEach((item, i) => {
@@ -1335,6 +1339,13 @@
         };
         $('prevBtn').onclick = () => go(current - 1);
         $('flagBtn').onclick = () => { quiz[current].flagged = !quiz[current].flagged; renderQuestion(); };
+        // Jump to the next flagged question after the current one (wraps around)
+        $('flagJumpBtn').onclick = () => {
+            for (let k = 1; k <= quiz.length; k++) {
+                const i = (current + k) % quiz.length;
+                if (quiz[i].flagged) { go(i); return; }
+            }
+        };
         $('finishBtn').onclick = () => {
             const open = quiz.filter(i => !i.picked.length).length;
             if (open && !confirmFinish(open)) return;
